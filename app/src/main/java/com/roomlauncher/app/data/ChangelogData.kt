@@ -11,17 +11,17 @@ data class ChangelogEntry(
 )
 
 object ChangelogData {
-    const val CURRENT_VERSION = "3.3a"
+    const val CURRENT_VERSION = "3.2.5"
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
-            version = "3.3a",
-            title = "Bedroom TV Music Controller",
-            tag = "ALPHA",
+            version = "3.2.5",
+            title = "Bedroom TV Music & Update Distribution",
+            tag = "UPDATE",
             highlights = listOf(
                 "The bedroom TV powers on with music and shows an ambient visualizer inside its screen. Tap for your apps; hold to zoom into music controls and lyrics. Back or Close returns to the room.",
                 "Music controls include play/pause, previous/next, seeking and LRCLIB lyrics, all inside the TV bezel. The TV still keeps its assigned apps.",
-                "This first alpha uses playback-aware decorative animation, not audio capture. No new permissions. Lyrics remain line-timed from LRCLIB; word-level karaoke is not supported. Hold empty room space to edit the TV."
+                "The TV music feature is experimental and uses playback-aware decorative animation, not audio capture. No new permissions. Lyrics remain line-timed from LRCLIB; word-level karaoke is not supported. Hold empty room space to edit the TV."
             )
         ),
         ChangelogEntry(
