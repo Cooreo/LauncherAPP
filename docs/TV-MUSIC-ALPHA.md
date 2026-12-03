@@ -1,3 +1,16 @@
+> **Superseded by 3.2.5 (versionCode 27).** The TV implementation is now distributed as
+> [v3.2.5](https://github.com/Cooreo/LauncherAPP/releases/tag/v3.2.5).
+> The missing auto-update was a publishing issue, not an alpha-version parsing bug:
+> 3.3a existed only on the working branch, outside both updater sources.
+> CI now supports explicit `workflow_dispatch` with `publish_release=true` to publish
+> the verified 3.2.5 APK to GitHub Releases. Tests, build, signature verification and
+> publication all passed. GitHub's `/releases/latest` endpoint returns v3.2.5 and its APK.
+> Existing 3.2.4 users can update normally without alpha opt-in. Users who manually
+> installed 3.3a must manually install 3.2.5 once: numeric version ordering remains
+> correct, while the higher Android versionCode allows an in-place install.
+>
+> Historical alpha implementation notes follow.
+
 # Bedroom TV music alpha — 3.3a (versionCode 26)
 
 ## Scope
