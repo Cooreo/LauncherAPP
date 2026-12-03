@@ -15,6 +15,8 @@ internal class TvSpectrum(val count: Int = 40) {
     private val holds = FloatArray(count)
     var time = 0f
         private set
+    var rotation = 0f
+        private set
     var energy = 0f
         private set
     var power = 0f
@@ -37,6 +39,7 @@ internal class TvSpectrum(val count: Int = 40) {
         val dt = deltaSeconds.coerceIn(0f, 0.05f)
         time += dt
         activity += ((if (playing) 1f else 0f) - activity) * (1f - exp(-dt / 0.32f))
+        rotation = (rotation + dt * activity * 22f) % 360f
         power += ((if (awake || playing) 1f else 0.12f) - power) * (1f - exp(-dt / 0.16f))
         pulse *= exp(-dt / 0.24f)
         val beat = time * bpm / 60f

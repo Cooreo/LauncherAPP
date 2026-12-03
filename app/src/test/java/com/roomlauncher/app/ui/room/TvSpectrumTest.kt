@@ -45,6 +45,18 @@ class TvSpectrumTest {
         assertSame(levels, signal.levels); assertSame(peaks, signal.peaks)
     }
 
+    @Test fun pausedVinylSpinsDownRatherThanSnapping() {
+        val signal = TvSpectrum()
+        repeat(120) { signal.step(1f / 60, true, true, null, false) }
+        val start = signal.rotation
+        signal.step(1f / 60, false, true, null, false)
+        assertTrue(signal.rotation > start)
+        repeat(300) { signal.step(1f / 60, false, true, null, false) }
+        val stopped = signal.rotation
+        repeat(60) { signal.step(1f / 60, false, true, null, false) }
+        assertEquals(stopped, signal.rotation, 0.01f)
+    }
+
     @Test fun seekImpulseDecays() {
         val signal = TvSpectrum()
         signal.impulse()

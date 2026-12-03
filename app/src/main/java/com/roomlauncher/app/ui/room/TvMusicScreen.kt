@@ -93,7 +93,7 @@ internal fun TvMusicScreen(
                         drawCircle(Color(0xFF131820), radius, center)
                         for (i in 1..7) drawCircle(artwork.vibrant.copy(alpha = 0.12f + i * 0.015f),
                             radius * (0.35f + i * 0.085f), center, style = ring)
-                        rotate(signal.time * 22f, center) {
+                        rotate(signal.rotation, center) {
                             drawArc(reflection, 20f, 80f, true, Offset(center.x - radius, center.y - radius),
                                 Size(radius * 2f, radius * 2f))
                             drawCircle(artwork.vibrant, radius * 0.24f, center)

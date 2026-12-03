@@ -129,8 +129,9 @@ internal fun TvMusicPanel(
                                                 scene.frame
                                                 val breath = 1f + scene.spectrum.energy * 0.025f
                                                 scaleX = breath; scaleY = breath
+                                                rotationZ = if (style == VisualizerStyle.VINYL_GROOVE) scene.spectrum.rotation else 0f
                                             }.shadow(16.dp, RoundedCornerShape(18.dp))
-                                            .clip(RoundedCornerShape(18.dp)).background(artwork.dominant)) {
+                                            .clip(if (style == VisualizerStyle.VINYL_GROOVE) CircleShape else RoundedCornerShape(18.dp)).background(artwork.dominant)) {
                                             if (media.albumArt != null) Image(media.albumArt, "Album cover",
                                                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                             else Icon(Icons.Rounded.Album, null, tint = artwork.vibrant,
@@ -176,7 +177,7 @@ internal fun TvMusicPanel(
                                 scene.spectrum.impulse(); onSeek(it)
                             }
                             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+                                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 TvButton(Icons.Rounded.SkipPrevious, "Previous track", enabled = media.hasSession) {
                                     switching = true; scene.spectrum.impulse(); onPrevious()
@@ -257,7 +258,7 @@ private fun TvSeekBar(scene: TvScene, duration: Long, accent: Color, onSeek: (Lo
             .semantics {
                 contentDescription = "Playback position"
                 progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-                setProgress { value -> if (duration > 0) { action((duration * value.coerceIn(0f, 1f)).toLong()); true } else false }
+                setProgress { value -> if (duration > 0) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); action((duration * value.coerceIn(0f, 1f)).toLong()); true } else false }
             }
             .pointerInput(duration) {
                 if (duration > 0) awaitEachGesture {
