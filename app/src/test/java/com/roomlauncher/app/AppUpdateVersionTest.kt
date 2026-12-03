@@ -11,6 +11,23 @@ import org.junit.Test
 class AppUpdateVersionTest {
 
     @Test
+    fun tvUpdateIsEligibleForStableUsers() {
+        assertEquals("3.2.5", AppVersionComparator.extractVersionFromApkName("RoomLauncher-v3.2.5.apk"))
+        assertFalse(AppVersionComparator.isPreReleaseVersion("3.2.5"))
+        assertTrue(AppVersionComparator.isNewerVersion("3.2.5", "3.2.4"))
+        // Keep numeric ordering correct: alpha testers install the renamed build manually.
+        assertFalse(AppVersionComparator.isNewerVersion("3.2.5", "3.3a"))
+    }
+
+    @Test
+    fun tvAlphaUsesExistingOptInVersionConvention() {
+        assertEquals("3.3a", AppVersionComparator.extractVersionFromApkName("RoomLauncher-v3.3a.apk"))
+        assertTrue(AppVersionComparator.isPreReleaseVersion("3.3a"))
+        assertTrue(AppVersionComparator.isNewerVersion("3.3a", "3.2.4"))
+        assertTrue(AppVersionComparator.isNewerVersion("3.3", "3.3a"))
+    }
+
+    @Test
     fun extractsVersionFromReleaseApkFilenames() {
         assertEquals("3.2.4", AppVersionComparator.extractVersionFromApkName("RoomLauncher-v3.2.4.apk"))
         assertEquals("3.2.3", AppVersionComparator.extractVersionFromApkName("RoomLauncher-v3.2.3.apk"))

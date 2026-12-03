@@ -5,6 +5,11 @@ on:
     paths-ignore:
       - 'releases/**'
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish verified 3.2.5 APK to the in-app update feed'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -46,11 +51,11 @@ jobs:
       - name: Build Release-Optimized APK (signed with persistent project keystore for in-place upgrades)
         run: ./gradlew assembleRelease --stacktrace
 
-      - name: Prepare releases/RoomLauncher-v3.2.4.apk
+      - name: Prepare releases/RoomLauncher-v3.2.5.apk
         run: |
           mkdir -p releases
-          cp app/build/outputs/apk/release/app-release.apk releases/RoomLauncher-v3.2.4.apk
-          ls -lh releases/RoomLauncher-v3.2.4.apk
+          cp app/build/outputs/apk/release/app-release.apk releases/RoomLauncher-v3.2.5.apk
+          ls -lh releases/RoomLauncher-v3.2.5.apk
 
       - name: Verify persistent signing certificate matches keystore & v3.2.3 (prevents package conflicts)
         run: |
@@ -66,7 +71,7 @@ jobs:
           )
           print("Expected persistent keystore cert SHA-256:", hashlib.sha256(cert_der).hexdigest())
 
-          for apk in ["releases/RoomLauncher-v3.2.3.apk", "releases/RoomLauncher-v3.2.4.apk"]:
+          for apk in ["releases/RoomLauncher-v3.2.3.apk", "releases/RoomLauncher-v3.2.5.apk"]:
               with open(apk, "rb") as f:
                   data = f.read()
               eocd = data.rfind(b'PK\x05\x06')
@@ -82,17 +87,31 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RoomLauncher-v3.2.4.apk
-          path: releases/RoomLauncher-v3.2.4.apk
+          name: RoomLauncher-v3.2.5.apk
+          path: releases/RoomLauncher-v3.2.5.apk
 
       - name: Commit compiled APK to branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f releases/RoomLauncher-v3.2.4.apk
+          git add -f releases/RoomLauncher-v3.2.5.apk
           if ! git diff --cached --quiet; then
-            git commit -m "Build: add compiled releases/RoomLauncher-v3.2.4.apk [skip ci]"
+            git commit -m "Build: add compiled releases/RoomLauncher-v3.2.5.apk [skip ci]"
             git push origin HEAD:${GITHUB_REF_NAME}
           else
             echo "APK unchanged, skipping commit."
           fi
+
+      # Branch APKs and Actions artifacts are not visible to installed updaters.
+      # Publish only on explicit dispatch, after tests/build/signature checks pass.
+      - name: Publish verified APK to GitHub Releases
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TARGET: ${{ github.sha }}
+        run: |
+          gh release create v3.2.5 releases/RoomLauncher-v3.2.5.apk \
+            --target "$RELEASE_TARGET" \
+            --title "v3.2.5 — Bedroom TV Music & Update Distribution" \
+            --latest \
+            --notes "Bedroom TV music: tap for apps, hold to zoom into playback controls and lyrics. Experimental decorative visuals use no audio-capture permission. This release restores update discoverability by publishing the signed APK in GitHub Releases, which existing installed updaters already read. CI tests and signature verification passed. Users who manually installed 3.3a must install 3.2.5 manually once because 3.3a sorts numerically higher; versionCode 27 supports an in-place install."

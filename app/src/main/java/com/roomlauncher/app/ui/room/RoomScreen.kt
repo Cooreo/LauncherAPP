@@ -1,5 +1,6 @@
 package com.roomlauncher.app.ui.room
 
+import androidx.activity.compose.BackHandler
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -263,20 +264,29 @@ fun RoomScreen(
     }
 
     // Rich TV camera zoom: zooms directly onto the TV's center so the TV fills screen center!
+    var musicTvId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(uiState.isMusicExpanded) {
+        if (!uiState.isMusicExpanded) musicTvId = null
+    }
+    val musicTv = if (uiState.isMusicExpanded) uiState.currentRoom.hotspots.firstOrNull {
+        it.id == musicTvId
+    } else null
+    BackHandler(enabled = musicTv != null) { onCollapseMusic() }
     val activeHotspot = uiState.activeHotspot
-    val isTvZoomActive = !uiState.config.useQuickAnimations &&
-        activeHotspot?.visualType == RoomObjectVisual.TV
+    val zoomHotspot = musicTv ?: activeHotspot
+    val isTvZoomActive = (!uiState.config.useQuickAnimations || musicTv != null) &&
+        zoomHotspot?.visualType == RoomObjectVisual.TV
     var lastTvCenterX by remember { mutableFloatStateOf(0.29f) }
     var lastTvCenterY by remember { mutableFloatStateOf(0.37f) }
     var lastTvScale by remember { mutableFloatStateOf(2.0f) }
-    if (isTvZoomActive && activeHotspot != null) {
-        lastTvCenterX = 0.5f + (activeHotspot.centerX - 0.5f) * ROOM_CAMERA_SCALE
-        lastTvCenterY = ROOM_CAMERA_ANCHOR_Y + (activeHotspot.centerY - ROOM_CAMERA_ANCHOR_Y) * ROOM_CAMERA_SCALE
-        lastTvScale = (0.94f / (activeHotspot.width * ROOM_CAMERA_SCALE).coerceAtLeast(0.24f)).coerceIn(1.75f, 2.75f)
+    if (isTvZoomActive && zoomHotspot != null) {
+        lastTvCenterX = 0.5f + (zoomHotspot.centerX - 0.5f) * ROOM_CAMERA_SCALE
+        lastTvCenterY = ROOM_CAMERA_ANCHOR_Y + (zoomHotspot.centerY - ROOM_CAMERA_ANCHOR_Y) * ROOM_CAMERA_SCALE
+        lastTvScale = (0.94f / (zoomHotspot.width * ROOM_CAMERA_SCALE).coerceAtLeast(0.24f)).coerceIn(1.75f, 2.75f)
     }
     val tvZoomProgress by animateFloatAsState(
         targetValue = if (isTvZoomActive) 1f else 0f,
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (uiState.config.useQuickAnimations) 0 else 320, easing = FastOutSlowInEasing),
         label = "tv_camera_zoom_progress"
     )
 
@@ -319,7 +329,7 @@ fun RoomScreen(
                             detectTapGestures(
                                 onLongPress = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onEnterEditMode()
+                                    if (musicTv == null) onEnterEditMode() else onCollapseMusic()
                                 },
                                 onDoubleTap = {
                                     zoomScale = 1f
@@ -452,10 +462,19 @@ fun RoomScreen(
                                     .combinedClickable(
                                         interactionSource = interactionSource,
                                         indication = null,
-                                        onClick = { handleHotspotTap(hotspot) },
+                                        onClick = { if (musicTv == null) handleHotspotTap(hotspot) },
                                         onLongClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onEnterEditMode()
+                                            if (hotspot.visualType == RoomObjectVisual.TV &&
+                                                roomPage.type == RoomType.BEDROOM &&
+                                                uiState.config.musicVisualizerEnabled) {
+                                                zoomScale = 1f
+                                                panOffset = Offset.Zero
+                                                musicTvId = hotspot.id
+                                                onExpandMusic()
+                                            } else {
+                                                onEnterEditMode()
+                                            }
                                         }
                                     )
                             ) {
@@ -475,6 +494,28 @@ fun RoomScreen(
                                     },
                                     modifier = Modifier.fillMaxSize()
                                 )
+                                if (hotspot.visualType == RoomObjectVisual.TV &&
+                                    roomPage.type == RoomType.BEDROOM && isThisPageActive &&
+                                    uiState.config.musicVisualizerEnabled &&
+                                    (uiState.nowPlaying.hasSession || musicTv?.id == hotspot.id)) {
+                                    // Match drawTv's screen rectangle, inside the existing bezel.
+                                    Box(Modifier.offset(x = boxWidthDp * 0.08f, y = boxHeightDp * 0.10f)
+                                        .size(boxWidthDp * 0.84f, boxHeightDp * 0.68f).clip(RoundedCornerShape(2.dp))) {
+                                        TvMusicScreen(
+                                            nowPlaying = uiState.nowPlaying,
+                                            lyricsState = uiState.lyricsState,
+                                            expanded = musicTv?.id == hotspot.id,
+                                            quickAnimations = uiState.config.useQuickAnimations,
+                                            onPlayPause = onMusicTogglePlayPause,
+                                            onPrevious = onMusicSkipPrevious,
+                                            onNext = onMusicSkipNext,
+                                            onSeek = onMusicSeekTo,
+                                            onLyrics = { onSelectMusicDisplayMode(MusicDisplayMode.LYRICS) },
+                                            onRetryLyrics = onRetryLyrics,
+                                            onClose = onCollapseMusic
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -637,6 +678,8 @@ fun RoomScreen(
                 uiState.config.musicVisualizerEnabled &&
                 uiState.nowPlaying.hasSession &&
                 !uiState.isMusicExpanded &&
+                !(uiState.currentRoom.type == RoomType.BEDROOM &&
+                    uiState.currentRoom.hotspots.any { it.visualType == RoomObjectVisual.TV }) &&
                 activeHotspot == null
             ) {
                 NowPlayingCompactPill(
@@ -664,7 +707,7 @@ fun RoomScreen(
             }
 
             // Expanded Interactive Music Visualizer & Synced Lyrics Overlay
-            if (uiState.isMusicExpanded &&
+            if (uiState.isMusicExpanded && musicTv == null &&
                 uiState.config.musicVisualizerEnabled &&
                 uiState.nowPlaying.hasSession
             ) {
