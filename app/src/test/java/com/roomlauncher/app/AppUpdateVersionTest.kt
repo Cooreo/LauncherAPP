@@ -11,6 +11,13 @@ import org.junit.Test
 class AppUpdateVersionTest {
 
     @Test
+    fun redesignedTvPatchIsAStableUpgrade() {
+        assertEquals("3.2.6", AppVersionComparator.extractVersionFromApkName("RoomLauncher-v3.2.6.apk"))
+        assertFalse(AppVersionComparator.isPreReleaseVersion("3.2.6"))
+        assertTrue(AppVersionComparator.isNewerVersion("3.2.6", "3.2.5"))
+    }
+
+    @Test
     fun tvUpdateIsEligibleForStableUsers() {
         assertEquals("3.2.5", AppVersionComparator.extractVersionFromApkName("RoomLauncher-v3.2.5.apk"))
         assertFalse(AppVersionComparator.isPreReleaseVersion("3.2.5"))

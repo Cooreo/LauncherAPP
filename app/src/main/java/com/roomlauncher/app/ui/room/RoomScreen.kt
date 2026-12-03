@@ -291,6 +291,16 @@ fun RoomScreen(
     )
 
     val isFullScreenSheetOpen = uiState.showAllAppsSheet || uiState.showSettingsSheet
+    val tvInputBlocked = musicTv != null || (tvZoomProgress > 0.01f && activeHotspot == null)
+    val tvScene = rememberTvScene(
+        uiState.nowPlaying, musicTv != null,
+        !isFullScreenSheetOpen && !uiState.isEditMode && activeHotspot == null &&
+            uiState.currentRoom.type == RoomType.BEDROOM && uiState.config.musicVisualizerEnabled &&
+            (uiState.nowPlaying.hasSession || musicTv != null),
+        fftBandsFlow, hasLiveFftSignalFlow
+    )
+    val tvArtwork = rememberTvArtwork(uiState.nowPlaying, palette.ambientLightTint)
+
 
     val handleHotspotTap: (RoomHotspot) -> Unit = { hotspot ->
         when (hotspot.actionType) {
@@ -324,8 +334,8 @@ fun RoomScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(uiState.isEditMode, isFullScreenSheetOpen) {
-                        if (!uiState.isEditMode && !isFullScreenSheetOpen) {
+                    .pointerInput(uiState.isEditMode, isFullScreenSheetOpen, tvInputBlocked) {
+                        if (!uiState.isEditMode && !isFullScreenSheetOpen && !tvInputBlocked) {
                             detectTapGestures(
                                 onLongPress = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -340,8 +350,8 @@ fun RoomScreen(
                     }
                     // Pinch-zoom only engages on 2+ fingers OR when already zoomed in,
                     // so 1-finger horizontal swipes NEVER fight HorizontalPager!
-                    .pointerInput(uiState.isEditMode, isFullScreenSheetOpen, isThisPageActive) {
-                        if (!uiState.isEditMode && !isFullScreenSheetOpen && isThisPageActive) {
+                    .pointerInput(uiState.isEditMode, isFullScreenSheetOpen, isThisPageActive, tvInputBlocked) {
+                        if (!uiState.isEditMode && !isFullScreenSheetOpen && isThisPageActive && !tvInputBlocked) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
                                 do {
@@ -498,23 +508,18 @@ fun RoomScreen(
                                     roomPage.type == RoomType.BEDROOM && isThisPageActive &&
                                     uiState.config.musicVisualizerEnabled &&
                                     (uiState.nowPlaying.hasSession || musicTv?.id == hotspot.id)) {
-                                    // Match drawTv's screen rectangle, inside the existing bezel.
-                                    Box(Modifier.offset(x = boxWidthDp * 0.08f, y = boxHeightDp * 0.10f)
-                                        .size(boxWidthDp * 0.84f, boxHeightDp * 0.68f).clip(RoundedCornerShape(2.dp))) {
-                                        TvMusicScreen(
-                                            nowPlaying = uiState.nowPlaying,
-                                            lyricsState = uiState.lyricsState,
-                                            expanded = musicTv?.id == hotspot.id,
-                                            quickAnimations = uiState.config.useQuickAnimations,
-                                            onPlayPause = onMusicTogglePlayPause,
-                                            onPrevious = onMusicSkipPrevious,
-                                            onNext = onMusicSkipNext,
-                                            onSeek = onMusicSeekTo,
-                                            onLyrics = { onSelectMusicDisplayMode(MusicDisplayMode.LYRICS) },
-                                            onRetryLyrics = onRetryLyrics,
-                                            onClose = onCollapseMusic
-                                        )
-                                    }
+                                    TvLightSpill(tvScene, tvArtwork,
+                                        Modifier.offset(x = -boxWidthDp * 0.16f, y = -boxHeightDp * 0.15f)
+                                            .size(boxWidthDp * 1.32f, boxHeightDp * 1.30f))
+                                    // Conservative inset matches illustrated and voxel TV screens.
+                                    TvMusicScreen(
+                                        scene = tvScene,
+                                        style = uiState.config.musicVisualizerStyle,
+                                        artwork = tvArtwork,
+                                        quickAnimations = uiState.config.useQuickAnimations,
+                                        modifier = Modifier.offset(x = boxWidthDp * 0.08f, y = boxHeightDp * 0.10f)
+                                            .size(boxWidthDp * 0.84f, boxHeightDp * 0.68f)
+                                    )
                                 }
                             }
                         }
@@ -703,6 +708,29 @@ fun RoomScreen(
                     roomStyle = uiState.config.roomStyleId,
                     animationStyle = uiState.config.chargingAnimationStyle,
                     onReplayAnimation = onPreviewChargingAnimation
+                )
+            }
+
+            // Block room gestures throughout the camera return as well as while the TV is open.
+            if (tvInputBlocked) {
+                Box(Modifier.fillMaxSize().clickable(
+                    interactionSource = remember { MutableInteractionSource() }, indication = null
+                ) { if (musicTv != null) onCollapseMusic() })
+            }
+            AnimatedVisibility(
+                visible = musicTv != null,
+                enter = fadeIn(tween(if (uiState.config.useQuickAnimations) 0 else 260,
+                    delayMillis = if (uiState.config.useQuickAnimations) 0 else 160)),
+                exit = fadeOut(tween(if (uiState.config.useQuickAnimations) 0 else 160))
+            ) {
+                TvMusicPanel(
+                    scene = tvScene, media = uiState.nowPlaying, artwork = tvArtwork,
+                    lyrics = uiState.lyricsState, style = uiState.config.musicVisualizerStyle,
+                    mode = uiState.musicDisplayMode, quick = uiState.config.useQuickAnimations,
+                    onStyle = onSelectVisualizerStyle, onMode = onSelectMusicDisplayMode,
+                    onPlayPause = onMusicTogglePlayPause, onPrevious = onMusicSkipPrevious,
+                    onNext = onMusicSkipNext, onSeek = onMusicSeekTo,
+                    onRetry = onRetryLyrics, onClose = onCollapseMusic
                 )
             }
 

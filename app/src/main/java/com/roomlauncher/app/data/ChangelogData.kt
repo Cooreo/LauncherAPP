@@ -11,9 +11,19 @@ data class ChangelogEntry(
 )
 
 object ChangelogData {
-    const val CURRENT_VERSION = "3.2.5"
+    const val CURRENT_VERSION = "3.2.6"
 
     val entries: List<ChangelogEntry> = listOf(
+        ChangelogEntry(
+            version = "3.2.6",
+            title = "TV Stereo — Physical Visuals & Comfortable Controls",
+            tag = "PATCH UPDATE",
+            highlights = listOf(
+                "Redesigned the bedroom TV with album-colored spectrum bars, sound waves and vinyl grooves, smooth attack/release, falling peak caps, screen glass and a soft colored room glow. One lifecycle-aware frame clock drives both TV views without requesting microphone access.",
+                "Hold the TV to zoom into an inset-safe expanded TV face: large tactile playback controls, a tall tap/drag seek zone with a scrub-time bubble, artwork ambience and visualizer-style chips. Tap the TV normally for its apps; close with Back, outside tap or a downward header swipe.",
+                "Lyrics now have centered focus, dimmed surrounding lines, tap-to-seek and an estimated line-progress sweep, with smooth Visualizer/Lyrics transitions. LRCLIB line timing is preserved; this is not word-timed karaoke."
+            )
+        ),
         ChangelogEntry(
             version = "3.2.5",
             title = "Bedroom TV Music & Update Distribution",

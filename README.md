@@ -2,7 +2,20 @@
 
 **Room Launcher** is a minimalist Android home screen launcher built with **Kotlin** and **Jetpack Compose**. Instead of a traditional grid of icons, your home screen is a customizable, illustrated room where every piece of furniture is an interactive, movable object.
 
-## Features (v3.2.4 — Night Table Phone, Call Reactions & Tidier Bedroom)
+## Features (v3.2.6 — TV Stereo)
+
+- **TV Stereo (v3.2.6)**:
+  - Play music to power on the bedroom TV. Tap for its existing app folder; hold to zoom into the expanded, inset-safe TV face. Close with Back, an outside tap or a downward swipe on the header.
+  - Spectrum Bars, Sound Wave and Vinyl Groove share one lifecycle-aware frame clock, seeded per-track rhythm, attack/release envelopes, falling peaks, album-derived gradients, glass and colored room spill. Existing FFT input takes priority when available; the current privacy-first engine supplies no live FFT and no microphone permission is added.
+  - Native-DPI controls have 56dp transport targets and an 84dp play button; the 56dp seek zone supports tap/drag with a live time bubble. Album ambience uses RenderEffect on API 31+ and a filtered low-resolution artwork fallback on older devices.
+  - LRCLIB lyrics keep tap-to-seek, centered focus and an estimated line-progress sweep. The sweep is **not word-timed karaoke**. Plain/instrumental/missing/offline states remain supported.
+  - The enlarged TV bezel adapts to the safe screen area after the room camera zoom so touch targets are not miniaturized. Existing room palettes, pager and Back/Home dispatch remain in place.
+
+### TV validation
+
+Run `./gradlew testDebugUnitTest assembleRelease` (JDK 17 + Android SDK 35). See [TV Stereo validation and architecture](docs/TV-STEREO.md) for device checks and performance limitations.
+
+### Previous features
 
 - **Night Table Phone & Live Call Reactions (v3.2.4)**:
   - New **Night Table** beside the bed with a big glowing bedside lamp and a **classic retro telephone** (handset, 3×4 keypad, lit display, coiled cord) holding **every communicator app** — dialers, SMS, WhatsApp, Telegram, Signal, Discord, Messenger, Viber, WeChat and more are auto-assigned to it (existing bedrooms are upgraded automatically).
