@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.roomlauncher.app.data.VisualizerStyle
+import com.roomlauncher.app.ui.theme.LocalRoomPalette
+import com.roomlauncher.app.ui.theme.RoomThemeId
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -30,22 +32,23 @@ internal fun TvMusicScreen(
     modifier: Modifier = Modifier,
     glass: Boolean = true
 ) {
+    val oled = LocalRoomPalette.current.themeId == RoomThemeId.OLED_PITCH
     Box(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF06090F))
         .graphicsLayer {
             scene.frame
             val power = scene.spectrum.power
             alpha = if (quickAnimations) 1f else power.coerceIn(0.12f, 1f)
             // CRT line expansion; OLED palettes still get the soft luminance ramp.
-            scaleY = if (quickAnimations) 1f else ((power - 0.08f) / 0.65f).coerceIn(0.015f, 1f)
+            scaleY = if (quickAnimations || oled) 1f else ((power - 0.08f) / 0.65f).coerceIn(0.015f, 1f)
         }
         .drawWithCache {
             val w = size.width
             val h = size.height
             val foreground = Brush.verticalGradient(listOf(Color.White, artwork.vibrant, artwork.dominant))
             val glow = Brush.radialGradient(listOf(artwork.vibrant.copy(alpha = 0.30f), Color.Transparent),
-                center = center, radius = size.maxDimension * 0.65f)
+                center = Offset(w / 2f, h / 2f), radius = size.maxDimension * 0.65f)
             val vignette = Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)),
-                center = center, radius = size.maxDimension * 0.65f)
+                center = Offset(w / 2f, h / 2f), radius = size.maxDimension * 0.65f)
             val reflection = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent),
                 start = Offset.Zero, end = Offset(w * 0.65f, h))
             val path = Path()
@@ -122,7 +125,7 @@ internal fun TvMusicScreen(
 internal fun TvLightSpill(scene: TvScene, artwork: TvArtwork, modifier: Modifier) {
     Box(modifier.drawWithCache {
         val brush = Brush.radialGradient(listOf(artwork.vibrant.copy(alpha = 0.32f), Color.Transparent),
-            center, size.maxDimension * 0.6f)
+            Offset(size.width / 2f, size.height / 2f), size.maxDimension * 0.6f)
         onDrawBehind {
             scene.frame
             drawRect(brush, alpha = (scene.spectrum.energy * 1.4f + 0.08f) * scene.spectrum.power,

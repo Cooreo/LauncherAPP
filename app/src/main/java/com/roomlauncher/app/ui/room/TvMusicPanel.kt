@@ -1,6 +1,7 @@
 package com.roomlauncher.app.ui.room
 
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -116,8 +117,9 @@ internal fun TvMusicPanel(
                             }, label = "tv_page", modifier = Modifier.fillMaxSize()) { page ->
                                 if (page == MusicDisplayMode.LYRICS) {
                                     TvLyrics(lyrics, scene.position, media.durationMs, artwork.vibrant,
-                                        { scene.spectrum.impulse(); onSeek(it) }, onRetry,
-                                        { onMode(MusicDisplayMode.VISUALIZER) })
+                                        { scene.spectrum.impulse(); onSeek(it) },
+                                        { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onRetry() },
+                                        { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onMode(MusicDisplayMode.VISUALIZER) })
                                 } else {
                                     BoxWithConstraints(Modifier.fillMaxSize()) {
                                         val artSize = (maxHeight * 0.52f).coerceIn(64.dp, 210.dp)
@@ -283,11 +285,13 @@ private fun TvSeekBar(scene: TvScene, duration: Long, accent: Color, onSeek: (Lo
             Box(Modifier.fillMaxWidth().height(24.dp).align(Alignment.BottomCenter).drawWithCache {
                 val fill = Brush.horizontalGradient(listOf(accent.copy(alpha = 0.5f), accent, Color.White))
                 onDrawBehind {
+                    scene.frame
+                    val renderedProgress = if (scrubbing) fraction else scene.media.progressFraction(SystemClock.elapsedRealtime())
                     val y = size.height / 2f
                     drawLine(Color.White.copy(alpha = 0.16f), Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), StrokeCap.Round)
-                    drawLine(accent.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width * progress, y), 12.dp.toPx(), StrokeCap.Round)
-                    drawLine(fill, Offset(0f, y), Offset(size.width * progress, y), 4.dp.toPx(), StrokeCap.Round)
-                    drawCircle(Color.White, if (scrubbing) 7.dp.toPx() else 5.dp.toPx(), Offset(size.width * progress, y))
+                    drawLine(accent.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width * renderedProgress, y), 12.dp.toPx(), StrokeCap.Round)
+                    drawLine(fill, Offset(0f, y), Offset(size.width * renderedProgress, y), 4.dp.toPx(), StrokeCap.Round)
+                    drawCircle(Color.White, if (scrubbing) 7.dp.toPx() else 5.dp.toPx(), Offset(size.width * renderedProgress, y))
                 }
             })
         }

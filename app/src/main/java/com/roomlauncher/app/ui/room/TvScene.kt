@@ -77,7 +77,10 @@ internal fun rememberTvArtwork(media: NowPlayingState, fallback: Color): TvArtwo
                 media.accentColorArgb?.let { Color(it.toInt()) } ?: fallback, null)
             runCatching {
                 // A tiny filtered image is also the pre-31 ambient blur fallback; never recycle shared art.
-                val tiny = Bitmap.createScaledBitmap(source.asAndroidBitmap(), 12, 12, true)
+                val original = source.asAndroidBitmap()
+                val software = if (android.os.Build.VERSION.SDK_INT >= 26 && original.config == Bitmap.Config.HARDWARE)
+                    original.copy(Bitmap.Config.ARGB_8888, false) else original
+                val tiny = Bitmap.createScaledBitmap(software, 12, 12, true)
                 val histogram = IntArray(512)
                 var best = 0
                 var vibrant = media.accentColorArgb?.toInt() ?: 0
