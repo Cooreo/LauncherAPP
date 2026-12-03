@@ -1073,7 +1073,7 @@ private fun MusicVisualizerStage(
 }
 
 @Composable
-private fun SyncedLyricsStage(
+internal fun SyncedLyricsStage(
     lyricsState: LyricsState,
     positionMs: Long,
     accent: Color,

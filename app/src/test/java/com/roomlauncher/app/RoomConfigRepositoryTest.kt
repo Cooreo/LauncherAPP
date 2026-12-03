@@ -244,9 +244,9 @@ class RoomConfigRepositoryTest {
 
     @Test
     fun changelogStartsWithLatestVersion() {
-        assertEquals("3.2.4", ChangelogData.CURRENT_VERSION)
+        assertEquals("3.3a", ChangelogData.CURRENT_VERSION)
         assertTrue(ChangelogData.entries.isNotEmpty())
-        assertEquals("3.2.4", ChangelogData.entries.first().version)
+        assertEquals("3.3a", ChangelogData.entries.first().version)
         assertTrue(ChangelogData.entries.first().highlights.size >= 3)
     }
 
